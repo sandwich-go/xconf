@@ -180,6 +180,13 @@ func (c *Command) AddCommand(sub *Command, middleware ...MiddlewareFunc) {
 	if c == sub {
 		panic("same command")
 	}
+	// AddTo 和 SubCommand 都继承父命令的绑定，但保留子命令自己的配置。
+	if sub.bind == nil {
+		sub.bind = c.bind
+		if sub.bindFieldPath == nil {
+			sub.bindFieldPath = append([]string(nil), c.bindFieldPath...)
+		}
+	}
 	sub.usageNamePath = append(c.usageNamePath, sub.usageNamePath...)
 
 	sub.middlewarePre = combineMiddlewareFunc(c.middlewarePre, sub.middlewarePre...)
@@ -325,8 +332,6 @@ func (c *Command) SubCommand(name string, opts ...ConfigOption) *Command {
 	config := NewConfig(WithXConfOption(c.cc.XConfOption...))
 	config.ApplyOption(opts...)
 	sub := newCommandWithConfig(name, config)
-	sub.bind = c.bind
-	sub.bindFieldPath = c.bindFieldPath
 	return sub.AddTo(c)
 }
 
